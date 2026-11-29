@@ -151,7 +151,7 @@ def test_upload_reading_posts_millimeters_and_device_timestamp():
     assert request.full_url == "http://api:8080/api/Device/upload"
     assert request.get_method() == "POST"
     assert json.loads(request.data) == {
-        "millimeters": 13.5,
+        "millimeters": 15.0,
         "deviceTimestamp": "2023-07-22T04:26:40Z",
     }
 

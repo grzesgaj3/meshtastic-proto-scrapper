@@ -88,8 +88,8 @@ def api_get_json(url, *, opener=urllib.request.urlopen, timeout=API_TIMEOUT):
 
 
 def upload_reading(api_url, record, *, opener=urllib.request.urlopen, timeout=API_TIMEOUT):
-    """POST one reading to the API, scaled by 9; failures are logged, not raised."""
-    millimeters = record["rain_mm"] * 9
+    """POST one reading to the API, scaled by 10; failures are logged, not raised."""
+    millimeters = record["rain_mm"] * 10
     body = json.dumps(
         {
             "millimeters": millimeters,
