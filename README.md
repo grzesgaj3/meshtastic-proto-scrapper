@@ -92,7 +92,8 @@ Jedna linia = jeden odczyt, który jest też wysyłany do API:
 ```
 
 Dla formatu bez przechyleń `tilts` ma wartość `null`. Do API trafia tylko
-`rain_mm` jako `millimeters`.
+`rain_mm` jako `millimeters`, pomnożone przez 9; w pliku i logach zostaje
+wartość surowa.
 
 `timestamp` pochodzi z `rxTime` pakietu (zegar radia odbiorczego). Jeśli pakiet
 go nie ma, używany jest zegar Raspberry Pi.
