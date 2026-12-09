@@ -88,16 +88,16 @@ def api_get_json(url, *, opener=urllib.request.urlopen, timeout=API_TIMEOUT):
 
 
 def upload_reading(api_url, record, *, opener=urllib.request.urlopen, timeout=API_TIMEOUT):
-    """POST one reading to the API, scaled by 10; failures are logged, not raised."""
-    millimeters = record["rain_mm"] * 10
+    """POST one reading to the API; failures are logged, not raised."""
     body = json.dumps(
         {
-            "millimeters": millimeters,
+            "millimeters": record["rain_mm"],
             "deviceTimestamp": record["timestamp"],
+            "sensorid": record["sensor"],
         }
     ).encode("utf-8")
     request = urllib.request.Request(
-        f"{api_url.rstrip('/')}/api/Device/upload",
+        f"{api_url.rstrip('/')}/api/device/upload",
         data=body,
         headers={"Content-Type": "application/json"},
         method="POST",
@@ -108,7 +108,7 @@ def upload_reading(api_url, record, *, opener=urllib.request.urlopen, timeout=AP
     except OSError as exc:
         log.warning("Nie mogę wysłać odczytu do API: %s", exc)
         return False
-    log.info("Wysłano odczyt do API: %.1f mm", millimeters)
+    log.info("Wysłano odczyt do API: %.1f mm", record["rain_mm"])
     return True
 
 
@@ -116,7 +116,7 @@ def poll_commands(radio, api_url, sensor, channel=0, *, opener=urllib.request.ur
     """Send the cleaning command when the API reports one as pending."""
     base = api_url.rstrip("/")
     try:
-        status = api_get_json(f"{base}/api/Device/clean-status", opener=opener)
+        status = api_get_json(f"{base}/api/device/clean-status", opener=opener)
     except (OSError, ValueError) as exc:
         log.warning("Nie mogę odczytać statusu czyszczenia: %s", exc)
         return 0
@@ -128,7 +128,7 @@ def poll_commands(radio, api_url, sensor, channel=0, *, opener=urllib.request.ur
         log.warning("Nie mogę wysłać komendy czyszczenia: %s", exc)
         return 0
     try:
-        api_get_json(f"{base}/api/Device/commands", opener=opener)
+        api_get_json(f"{base}/api/device/commands", opener=opener)
     except (OSError, ValueError) as exc:
         log.warning("Nie mogę potwierdzić komendy czyszczenia: %s", exc)
     log.info("Wysłano komendę czyszczenia %r", CLEAN_COMMAND)

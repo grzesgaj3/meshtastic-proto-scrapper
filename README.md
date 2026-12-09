@@ -1,18 +1,19 @@
 # meshtastic-proto-scrapper
 
 Mostek między radiem Meshtastic podłączonym po serialu a API deszczomierza
-(`RainGaugeServer`).
+([`RGS-fastapi`](https://github.com/grzesgaj3/RGS-fastapi), zgodnym z
+`RainGaugeServer`).
 
 Skrypt działa w jednej pętli i robi dwie rzeczy:
 
 1. **Mesh → pliki i API** — nasłuchuje tekstowych wiadomości z mesha. Każdą
    odebraną wiadomość zapisuje w `messages.jsonl`, a dodatkowo te w formacie
    `sensor1;<mm>` lub `sensor1: <przechylenia>;<mm>` trafiają jako odczyt do
-   `readings.jsonl` oraz przez `POST /api/Device/upload` do API. Czas bierze
+   `readings.jsonl` oraz przez `POST /api/device/upload` do API. Czas bierze
    z metadanych pakietu (`rxTime`), nie z treści.
-2. **API → mesh** — co kilka sekund pyta `GET /api/Device/clean-status`.
+2. **API → mesh** — co kilka sekund pyta `GET /api/device/clean-status`.
    Gdy czyszczenie jest oczekujące, wysyła na kanał główny `sensor1;c\n`,
-   a po udanej wysyłce odbiera komendę przez `GET /api/Device/commands`.
+   a po udanej wysyłce odbiera komendę przez `GET /api/device/commands`.
 
 Protobuf obsługuje biblioteka `meshtastic` — skrypt dostaje już zdekodowany
 pakiet i nie dotyka go ręcznie.
@@ -91,9 +92,9 @@ Jedna linia = jeden odczyt, który jest też wysyłany do API:
 {"timestamp": "2026-10-30T12:34:56Z", "sensor": "sensor1", "tilts": 1234, "rain_mm": 20.0}
 ```
 
-Dla formatu bez przechyleń `tilts` ma wartość `null`. Do API trafia tylko
-`rain_mm` jako `millimeters`, pomnożone przez 10; w pliku i logach zostaje
-wartość surowa.
+Dla formatu bez przechyleń `tilts` ma wartość `null`. Do API trafiają
+`rain_mm` jako `millimeters` (bez przeliczania) oraz nazwa czujnika jako
+`sensorid`; w pliku i logach zostaje wartość surowa.
 
 `timestamp` pochodzi z `rxTime` pakietu (zegar radia odbiorczego). Jeśli pakiet
 go nie ma, używany jest zegar Raspberry Pi.
@@ -122,9 +123,9 @@ Sterowanie odbywa się przez API deszczomierza:
 
 Domyślnie `http://127.0.0.1:8080`; zmiana przez `--api-url` lub `API_URL`.
 
-- `POST /api/Device/upload` — `{"millimeters": <mm>, "deviceTimestamp": "<ISO 8601>"}`.
-- `GET /api/Device/clean-status` — podgląd flagi czyszczenia.
-- `GET /api/Device/commands` — odebranie i wyzerowanie flagi czyszczenia.
+- `POST /api/device/upload` — `{"millimeters": <mm>, "deviceTimestamp": "<ISO 8601>", "sensorid": "<sensor>"}`.
+- `GET /api/device/clean-status` — podgląd flagi czyszczenia (`{"isPending": <bool>}`).
+- `GET /api/device/commands` — odebranie i wyzerowanie flagi czyszczenia (`{"cleanNow": <bool>}`).
 
 `messages.jsonl` i `readings.jsonl` nadal powstają lokalnie; wysyłka do API
 jest dodatkiem i jej błąd nie przerywa zapisu ani pracy radia.

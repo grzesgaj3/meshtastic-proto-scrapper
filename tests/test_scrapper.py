@@ -142,18 +142,28 @@ class FakeRadio:
         self.sent.append((text, channelIndex))
 
 
-def test_upload_reading_posts_millimeters_and_device_timestamp():
+def test_upload_reading_posts_millimeters_timestamp_and_sensorid():
     opener = FakeOpener({})
 
     assert scrapper.upload_reading("http://api:8080", READING, opener=opener) is True
 
     request = opener.calls[0]
-    assert request.full_url == "http://api:8080/api/Device/upload"
+    assert request.full_url == "http://api:8080/api/device/upload"
     assert request.get_method() == "POST"
     assert json.loads(request.data) == {
-        "millimeters": 15.0,
+        "millimeters": 1.5,
         "deviceTimestamp": "2023-07-22T04:26:40Z",
+        "sensorid": "sensor1",
     }
+
+
+def test_upload_reading_uses_sensor_from_reading():
+    opener = FakeOpener({})
+    record = {**READING, "sensor": "sensor2"}
+
+    scrapper.upload_reading("http://api:8080", record, opener=opener)
+
+    assert json.loads(opener.calls[0].data)["sensorid"] == "sensor2"
 
 
 def test_upload_reading_tolerates_trailing_slash():
@@ -161,7 +171,7 @@ def test_upload_reading_tolerates_trailing_slash():
 
     scrapper.upload_reading("http://api:8080/", READING, opener=opener)
 
-    assert opener.urls == ["http://api:8080/api/Device/upload"]
+    assert opener.urls == ["http://api:8080/api/device/upload"]
 
 
 def test_upload_reading_returns_false_on_api_error():
@@ -179,8 +189,8 @@ def test_poll_commands_sends_clean_command_when_pending():
 
     assert radio.sent == [("sensor1;c\n", 0)]
     assert opener.urls == [
-        "http://api:8080/api/Device/clean-status",
-        "http://api:8080/api/Device/commands",
+        "http://api:8080/api/device/clean-status",
+        "http://api:8080/api/device/commands",
     ]
 
 
